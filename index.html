@@ -105,7 +105,7 @@ const inr=n=>'₹'+num(n).toLocaleString('en-IN',{maximumFractionDigits:2});
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ymd(new Date());
 const inDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
-const fd=s=>s?s.split('-').reverse().join('-'):'';
+const cleanDate=s=>{if(!s)return '';s=String(s);if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;if(/^\d{4}-\d{2}-\d{2}T/.test(s)){const d=new Date(s);return isNaN(d)?s.slice(0,10):ymd(d)}return s};const fd=s=>{s=cleanDate(s);return s?s.split('-').reverse().join('-'):''};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const sum=(a,f)=>a.reduce((t,x)=>t+num(f(x)),0);
 const byDate=a=>[...a].sort((x,y)=>(y.date||'').localeCompare(x.date||''));
@@ -162,7 +162,7 @@ async function syncNow(silent){
     const j=await res.json();
     if(!j.ok||!j.data)throw new Error(j.error||'Fetch error');
     const keepUrl=D.sheetUrl;
-    D=Object.assign(JSON.parse(JSON.stringify(DEF)),j.data);
+    D=Object.assign(JSON.parse(JSON.stringify(DEF)),j.data);['kharcha','bikri','udhaar','stock','poonji'].forEach(t=>(D[t]||[]).forEach(r=>{if(r.date)r.date=cleanDate(r.date);if(r.due)r.due=cleanDate(r.due);}));
     D.sheetUrl=keepUrl;
     save();render();
     runDailyBackup();
@@ -247,7 +247,7 @@ function catSpent(c){return sum(D.kharcha.filter(x=>x.shreni===c),x=>x.kul)}
 
 /* ---------- फ़ॉर्म ---------- */
 function fieldHtml(f,v){
-  const val=v[f.k]!=null?v[f.k]:(f.def!=null?f.def:'');
+  let val=v[f.k]!=null?v[f.k]:(f.def!=null?f.def:'');if(f.t==='date')val=cleanDate(val);
   let c;
   if(f.t==='select'){
     const o=[...f.o];if(val&&!o.includes(val))o.push(val);
