@@ -91,7 +91,7 @@ const DEF={
  friends:['दोस्त 1','दोस्त 2','दोस्त 3'],
  suppliers:[],
  pay:['नकद','यूपीआई','बैंक ट्रांसफर','चेक',UDH],
- kharcha:[],bikri:[],udhaar:[],poonji:[],stock:[],budget:{},split:'equal',lastBackup:'',
+ kharcha:[],bikri:[],udhaar:[],poonji:[],stock:[],budget:{},split:'equal',lastBackup:'',driveUrl:'',
  prakriya:[
   'उद्यम (एमएसएमई) रजिस्ट्रेशन','जीएसटी रजिस्ट्रेशन','फ़र्म / पार्टनरशिप डीड बनवाना','फ़र्म का पैन और चालू बैंक खाता',
   'बिजली कनेक्शन और लोड मंज़ूर करवाना','प्रदूषण बोर्ड की अनुमति (ज़रूरत हो तो)','फ़ैक्टरी / दुकान लाइसेंस, पंचायत या नगर निगम अनुमति',
@@ -508,10 +508,12 @@ function renderMore(){
   <button class="btn blk" onclick="editList('cats','खर्चे की श्रेणियाँ')">🏷 श्रेणियाँ</button>
   <button class="btn blk" onclick="editList('suppliers','सप्लायरों की सूची')">🏭 सप्लायर</button></div>
   <div class="card"><b>बैकअप (डेटा सुरक्षित रखें)</b><div class="note">${D.lastBackup?'पिछला बैकअप: '+fd(D.lastBackup):'अभी तक बैकअप नहीं लिया'}</div><div style="height:8px"></div>
-  <button class="btn blk" onclick="shareBackup()">📲 व्हाट्सऐप / ड्राइव पर बैकअप भेजें</button>
+  <div class="row"><input id="durl" placeholder="गूगल ड्राइव Apps Script URL यहाँ पेस्ट करें" value="${esc(D.driveUrl||'')}"><button class="btn pri" onclick="saveDriveUrl()">सेव</button></div>
+  <button class="btn blk" onclick="driveSyncSave()">☁️ गूगल ड्राइव में बैकअप अपडेट करें</button>
+  <button class="btn blk" onclick="driveSyncRestore()">🔄 गूगल ड्राइव से वापस लाएँ</button>
+  <button class="btn blk" onclick="shareBackup()">📲 व्हाट्सऐप / शेयर पर भेजें</button>
   <button class="btn blk" onclick="backup()">💾 बैकअप फ़ाइल डाउनलोड करें</button>
-  <button class="btn blk" onclick="driveBackup()">☁️ डाउनलोड करें और गूगल ड्राइव खोलें</button>
-  <label class="btn blk" style="display:block">📥 बैकअप से वापस लाएँ<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this)"></label>
+  <label class="btn blk" style="display:block">📥 फ़ाइल से वापस लाएँ<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this)"></label>
   <div class="btns" style="margin-top:0"><button class="btn" onclick="exportCsv('kharcha')">खर्चा CSV</button><button class="btn" onclick="exportCsv('bikri')">बिक्री CSV</button></div>
   <div class="btns"><button class="btn" onclick="exportCsv('udhaar')">उधार CSV</button><button class="btn" onclick="exportCsv('poonji')">पूंजी CSV</button></div>
   <div class="note">CSV फ़ाइल एक्सेल या गूगल शीट में खुल जाती है।</div></div>
@@ -596,10 +598,40 @@ async function shareBackup(){
   }
   backup();
 }
-function driveBackup(){
-  backup();
-  window.open('https://drive.google.com/drive/my-drive','_blank','noopener');
-  toast('बैकअप डाउनलोड हो गया — अब ड्राइव में अपलोड करें');
+function saveDriveUrl(){
+  const u=($('#durl').value||'').trim();
+  if(u&&!u.startsWith('https://script.google.com/')){toast('सही Apps Script URL डालें');return}
+  D.driveUrl=u;save();toast(u?'ड्राइव लिंक सेव हो गया':'ड्राइव लिंक हटा दिया गया');
+}
+async function driveSyncSave(){
+  const u=(D.driveUrl||'').trim();
+  if(!u){toast('पहले ऊपर गूगल ड्राइव Apps Script URL सेव करें');return}
+  toast('गूगल ड्राइव में अपडेट हो रहा है...');
+  try{
+    D.lastBackup=today();save();
+    const res=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(D)});
+    const j=await res.json();
+    if(!j.ok)throw new Error(j.error||'Error');
+    render();toast('गूगल ड्राइव में बैकअप अपडेट हो गया!');
+  }catch(e){
+    toast('अपडेट नहीं हो पाया — इंटरनेट और URL चेक करें');
+  }
+}
+async function driveSyncRestore(){
+  const u=(D.driveUrl||'').trim();
+  if(!u){toast('पहले ऊपर गूगल ड्राइव Apps Script URL सेव करें');return}
+  toast('गूगल ड्राइव से डेटा लाया जा रहा है...');
+  try{
+    const res=await fetch(u);
+    const j=await res.json();
+    if(!j.ok||!j.data||!Array.isArray(j.data.kharcha))throw new Error(j.error||'No data');
+    if(!confirm('गूगल ड्राइव वाले बैकअप से मौजूदा डेटा बदल जाएगा। आगे बढ़ें?'))return;
+    D=Object.assign(JSON.parse(JSON.stringify(DEF)),j.data);
+    if(!D.driveUrl)D.driveUrl=u;
+    save();render();toast('गूगल ड्राइव से बैकअप वापस आ गया!');
+  }catch(e){
+    toast('डेटा नहीं मिल पाया — URL या बैकअप फाइल चेक करें');
+  }
 }
 function restore(inp){
   const f=inp.files[0];if(!f)return;
