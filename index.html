@@ -77,7 +77,7 @@ input,select{font:inherit;width:100%;padding:10px;border:1px solid #c5ced8;borde
 </style>
 </head>
 <body>
-<header><h1>श्री बालाजी एंटरप्राइजेज</h1><small id="sub">आपका डेटा इसी डिवाइस में सुरक्षित है</small></header>
+<header style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h1>श्री बालाजी एंटरप्राइजेज</h1><small id="sub">आपका डेटा इसी डिवाइस में सुरक्षित है</small></div><button id="syncBtn" onclick="syncNow()" style="display:none;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;font-weight:600;white-space:nowrap">🔄 Sync</button></header>
 <main id="main"></main>
 <nav id="nav"></nav>
 <div id="modal"></div>
@@ -91,7 +91,7 @@ const DEF={
  friends:['दोस्त 1','दोस्त 2','दोस्त 3'],
  suppliers:[],
  pay:['नकद','यूपीआई','बैंक ट्रांसफर','चेक',UDH],
- kharcha:[],bikri:[],udhaar:[],poonji:[],stock:[],budget:{},split:'equal',lastBackup:'',driveUrl:'',
+ kharcha:[],bikri:[],udhaar:[],poonji:[],stock:[],budget:{},split:'equal',lastBackup:'',sheetUrl:'',autoDailyBackup:true,
  prakriya:[
   'उद्यम (एमएसएमई) रजिस्ट्रेशन','जीएसटी रजिस्ट्रेशन','फ़र्म / पार्टनरशिप डीड बनवाना','फ़र्म का पैन और चालू बैंक खाता',
   'बिजली कनेक्शन और लोड मंज़ूर करवाना','प्रदूषण बोर्ड की अनुमति (ज़रूरत हो तो)','फ़ैक्टरी / दुकान लाइसेंस, पंचायत या नगर निगम अनुमति',
@@ -121,8 +121,84 @@ function load(){
   try{x=raw?JSON.parse(raw):null}catch(e){x=null}
   D=Object.assign(JSON.parse(JSON.stringify(DEF)),x||{});
 }
+const QKEY='balaji_sync_q_v1';
+let syncQ=[];
+try{syncQ=JSON.parse(localStorage.getItem(QKEY)||'[]')}catch(e){syncQ=[]}
+function saveQ(){try{localStorage.setItem(QKEY,JSON.stringify(syncQ))}catch(e){}}
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){memOnly=true;toast('सेव नहीं हो पा रहा - बैकअप डाउनलोड कर लें')}
+}
+function queueSync(payload){
+  if(!(D.sheetUrl||'').trim())return;
+  syncQ.push(payload);saveQ();
+  flushSync();
+}
+function syncSettings(){
+  queueSync({op:'saveSettings',settings:{cats:D.cats,friends:D.friends,suppliers:D.suppliers,budget:D.budget,split:D.split,prakriya:D.prakriya,autoDailyBackup:D.autoDailyBackup}});
+}
+let flushing=false;
+async function flushSync(){
+  const u=(D.sheetUrl||'').trim();
+  if(!u||flushing||!syncQ.length)return;
+  flushing=true;
+  try{
+    while(syncQ.length){
+      const item=syncQ[0];
+      const res=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(item)});
+      const j=await res.json();
+      if(!j.ok)throw new Error(j.error||'Sync error');
+      syncQ.shift();saveQ();
+    }
+  }catch(e){}
+  flushing=false;
+}
+async function syncNow(silent){
+  const u=(D.sheetUrl||'').trim();
+  if(!u){if(!silent)toast('पहले और (More) में Google Sheet URL सेव करें');return}
+  if(!silent)toast('Google Sheet से Sync हो रहा है...');
+  await flushSync();
+  try{
+    const res=await fetch(u);
+    const j=await res.json();
+    if(!j.ok||!j.data)throw new Error(j.error||'Fetch error');
+    const keepUrl=D.sheetUrl;
+    D=Object.assign(JSON.parse(JSON.stringify(DEF)),j.data);
+    D.sheetUrl=keepUrl;
+    save();render();
+    runDailyBackup();
+    if(!silent)toast('Google Sheet से Sync हो गया!');
+  }catch(e){
+    if(!silent)toast('Sync नहीं हो पाया — इंटरनेट और URL चेक करें');
+  }
+}
+async function runDailyBackup(){
+  const u=(D.sheetUrl||'').trim();
+  if(!u||D.autoDailyBackup===false||D.lastBackup===today())return;
+  try{
+    const res=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({op:'dailyBackup',date:today(),data:D})});
+    const j=await res.json();
+    if(j.ok){D.lastBackup=today();save();}
+  }catch(e){}
+}
+async function pushAllToSheet(){
+  const u=(D.sheetUrl||'').trim();
+  if(!u){toast('पहले ऊपर Google Sheet URL सेव करें');return}
+  if(!confirm('आपके फ़ोन का पूरा मौजूदा डेटा Google Sheet में भेज दिया जाएगा। आगे बढ़ें?'))return;
+  toast('पूरा डेटा Sheet में भेजा जा रहा है...');
+  try{
+    const payload={
+      op:'pushAll',
+      data:{kharcha:D.kharcha,bikri:D.bikri,udhaar:D.udhaar,stock:D.stock,poonji:D.poonji},
+      settings:{cats:D.cats,friends:D.friends,suppliers:D.suppliers,budget:D.budget,split:D.split,prakriya:D.prakriya}
+    };
+    const res=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    const j=await res.json();
+    if(!j.ok)throw new Error(j.error||'Error');
+    syncQ=[];saveQ();
+    toast('पूरा डेटा Google Sheet में सेव हो गया!');
+  }catch(e){
+    toast('भेजने में दिक्कत आई — इंटरनेट और URL चेक करें');
+  }
 }
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2600)}
 
@@ -246,7 +322,7 @@ function kForm(id){
     ],
     init:autoTotal('matra','dar','kul'),
     onSave:v=>saveK(id,v),
-    onDelete:e?()=>{D.kharcha=D.kharcha.filter(x=>x.id!==id);D.udhaar=D.udhaar.filter(u=>u.ref!==id);save();render()}:null
+    onDelete:e?()=>{const uDel=D.udhaar.filter(u=>u.ref===id);D.kharcha=D.kharcha.filter(x=>x.id!==id);D.udhaar=D.udhaar.filter(u=>u.ref!==id);save();queueSync({op:'delete',table:'kharcha',id});uDel.forEach(u=>queueSync({op:'delete',table:'udhaar',id:u.id}));render()}:null
   });
 }
 function saveK(id,v){
@@ -259,10 +335,12 @@ function saveK(id,v){
   let e;
   if(id){e=D.kharcha.find(x=>x.id===id);Object.assign(e,v)}
   else{e=Object.assign({id:uid()},v);D.kharcha.unshift(e)}
+  const oldU=D.udhaar.filter(u=>u.ref===e.id);
   D.udhaar=D.udhaar.filter(u=>u.ref!==e.id);
-  if(e.pay===UDH)D.udhaar.unshift({id:uid(),ref:e.id,date:e.date,supplier:e.supplier,note:e.vivaran,kind:'liya',amt:e.kul,due:e.due||''});
-  if(e.supplier&&!sups().includes(e.supplier))D.suppliers.push(e.supplier);
-  save();render();toast('खर्चा सेव हो गया');
+  oldU.forEach(u=>queueSync({op:'delete',table:'udhaar',id:u.id}));
+  if(e.pay===UDH){const nu={id:uid(),ref:e.id,date:e.date,supplier:e.supplier,note:e.vivaran,kind:'liya',amt:e.kul,due:e.due||''};D.udhaar.unshift(nu);queueSync({op:'upsert',table:'udhaar',row:nu});}
+  if(e.supplier&&!sups().includes(e.supplier)){D.suppliers.push(e.supplier);syncSettings();}
+  save();queueSync({op:'upsert',table:'kharcha',row:e});render();toast('खर्चा सेव हो गया');
 }
 function kList(){
   const q=flt.q.trim().toLowerCase();
@@ -307,10 +385,11 @@ function bForm(id,kind){
       if(isSale){v.pole=num(v.pole);v.dar=num(v.dar);v.total=num(v.total)||v.pole*v.dar;if(!v.total){toast('रकम डालें');return false}}
       else{v.total=0;if(!v.mila){toast('रकम डालें');return false}}
       v.kind=kind;
-      if(e)Object.assign(e,v);else D.bikri.unshift(Object.assign({id:uid()},v));
-      save();render();toast('सेव हो गया');
+      let rec;
+      if(e){Object.assign(e,v);rec=e;}else{rec=Object.assign({id:uid()},v);D.bikri.unshift(rec);}
+      save();queueSync({op:'upsert',table:'bikri',row:rec});render();toast('सेव हो गया');
     },
-    onDelete:e?()=>{D.bikri=D.bikri.filter(x=>x.id!==id);save();render()}:null
+    onDelete:e?()=>{D.bikri=D.bikri.filter(x=>x.id!==id);save();queueSync({op:'delete',table:'bikri',id});render()}:null
   });
 }
 function renderBikri(){
@@ -348,11 +427,12 @@ function uForm(id,kind){
     onSave:v=>{
       v.amt=num(v.amt);v.supplier=v.supplier.trim();v.kind=kind;
       if(!v.amt){toast('रकम डालें');return false}
-      if(e)Object.assign(e,v);else D.udhaar.unshift(Object.assign({id:uid()},v));
-      if(!sups().includes(v.supplier))D.suppliers.push(v.supplier);
-      save();render();toast('सेव हो गया');
+      let rec;
+      if(e){Object.assign(e,v);rec=e;}else{rec=Object.assign({id:uid()},v);D.udhaar.unshift(rec);}
+      if(!sups().includes(v.supplier)){D.suppliers.push(v.supplier);syncSettings();}
+      save();queueSync({op:'upsert',table:'udhaar',row:rec});render();toast('सेव हो गया');
     },
-    onDelete:e?()=>{D.udhaar=D.udhaar.filter(x=>x.id!==id);save();render()}:null
+    onDelete:e?()=>{D.udhaar=D.udhaar.filter(x=>x.id!==id);save();queueSync({op:'delete',table:'udhaar',id});render()}:null
   });
 }
 function payTo(s){uForm.pre=s;uForm(null,'chukaya');uForm.pre=''}
@@ -421,10 +501,11 @@ function sForm(id,kind){
     onSave:v=>{
       v.qty=num(v.qty);v.item=(v.item||'').trim();v.kind=kind;
       if(!v.qty||!v.item){toast('सामान और मात्रा डालें');return false}
-      if(e)Object.assign(e,v);else D.stock.unshift(Object.assign({id:uid()},v));
-      save();render();toast('स्टॉक सेव हो गया');
+      let rec;
+      if(e){Object.assign(e,v);rec=e;}else{rec=Object.assign({id:uid()},v);D.stock.unshift(rec);}
+      save();queueSync({op:'upsert',table:'stock',row:rec});render();toast('स्टॉक सेव हो गया');
     },
-    onDelete:e?()=>{D.stock=D.stock.filter(x=>x.id!==id);save();render()}:null
+    onDelete:e?()=>{D.stock=D.stock.filter(x=>x.id!==id);save();queueSync({op:'delete',table:'stock',id});render()}:null
   });
 }
 function renderStock(){
@@ -446,8 +527,10 @@ function pForm(id){
     values:e||{date:today()},
     fields:[{k:'date',l:'तारीख',t:'date',req:1},{k:'dost',l:'दोस्त',t:'select',o:D.friends,req:1},{k:'amt',l:'रकम',t:'number',req:1},{k:'note',l:'टिप्पणी',t:'text'}],
     onSave:v=>{v.amt=num(v.amt);if(!v.amt){toast('रकम डालें');return false}
-      if(e)Object.assign(e,v);else D.poonji.unshift(Object.assign({id:uid()},v));save();render();toast('सेव हो गया')},
-    onDelete:e?()=>{D.poonji=D.poonji.filter(x=>x.id!==id);save();render()}:null
+      let rec;
+      if(e){Object.assign(e,v);rec=e;}else{rec=Object.assign({id:uid()},v);D.poonji.unshift(rec);}
+      save();queueSync({op:'upsert',table:'poonji',row:rec});render();toast('सेव हो गया')},
+    onDelete:e?()=>{D.poonji=D.poonji.filter(x=>x.id!==id);save();queueSync({op:'delete',table:'poonji',id});render()}:null
   });
 }
 function renderPoonji(){
@@ -460,7 +543,7 @@ function renderPoonji(){
 }
 
 /* ---------- बजट ---------- */
-function setBud(i,v){D.budget[D.cats[i]]=num(v);save();render()}
+function setBud(i,v){D.budget[D.cats[i]]=num(v);save();syncSettings();render()}
 function renderBudget(){
   let tb=0,ts=0;
   const rows=D.cats.map((c,i)=>{
@@ -490,7 +573,7 @@ function renderHome(){
   h+=`<div class="btns" style="margin:0 0 12px"><button class="btn pri" onclick="kForm()">+ खर्चा</button><button class="btn" onclick="bForm(null,'sale')">+ बिक्री</button></div>`;
   h+=`<div class="grid">${stat('कुल खर्चा',c.tot)}${stat('कुल पूंजी',c.poonji)}${stat('कुल बिक्री',c.sales)}${stat('बिक्री से मिला',c.mila)}${stat('ग्राहकों से बाकी',c.custBaaki,c.custBaaki>0.5?'warn':'')}${stat('सप्लायर को बाकी',c.supBaaki,c.supBaaki>0.5?'neg':'')}</div>`;
   h+=`<div class="stat" style="margin-bottom:12px"><small>मुनाफ़ा / (घाटा) = बिक्री − खर्चा</small><b class="${c.profit>=0?'pos':'neg'}">${inr(c.profit)}</b></div>`;
-  h+=`<div class="card"><div class="ch"><b>दोस्तों का हिसाब</b><select style="width:auto" onchange="D.split=this.value;save();render()"><option value="equal" ${D.split==='equal'?'selected':''}>बराबर हिस्सा</option><option value="poonji" ${D.split==='poonji'?'selected':''}>पूंजी के अनुपात में</option></select></div>
+  h+=`<div class="card"><div class="ch"><b>दोस्तों का हिसाब</b><select style="width:auto" onchange="D.split=this.value;save();syncSettings();render()"><option value="equal" ${D.split==='equal'?'selected':''}>बराबर हिस्सा</option><option value="poonji" ${D.split==='poonji'?'selected':''}>पूंजी के अनुपात में</option></select></div>
   <table><tr><th>दोस्त</th><th>खुद दिया</th><th>हिस्सा</th><th>लेना/देना</th></tr>
   ${D.friends.map((f,i)=>`<tr><td>${esc(f)}</td><td>${inr(c.paid[i])}</td><td>${inr(c.share[i])}</td><td class="${c.net[i]>=0.5?'pos':c.net[i]<=-0.5?'neg':''}">${c.net[i]>=0.5?'लेना '+inr(c.net[i]):c.net[i]<=-0.5?'देना '+inr(-c.net[i]):'—'}</td></tr>`).join('')}</table>
   ${c.tr.length?'<div style="margin-top:8px">'+c.tr.map(t=>`<div class="note" style="font-size:13px;color:var(--t)">➜ <b>${esc(D.friends[t[0]])}</b> → <b>${esc(D.friends[t[1]])}</b> को ${inr(t[2])}</div>`).join('')+'</div>':''}
@@ -508,9 +591,10 @@ function renderMore(){
   <button class="btn blk" onclick="editList('cats','खर्चे की श्रेणियाँ')">🏷 श्रेणियाँ</button>
   <button class="btn blk" onclick="editList('suppliers','सप्लायरों की सूची')">🏭 सप्लायर</button></div>
   <div class="card"><b>बैकअप (डेटा सुरक्षित रखें)</b><div class="note">${D.lastBackup?'पिछला बैकअप: '+fd(D.lastBackup):'अभी तक बैकअप नहीं लिया'}</div><div style="height:8px"></div>
-  <div class="row"><input id="durl" placeholder="गूगल ड्राइव Apps Script URL यहाँ पेस्ट करें" value="${esc(D.driveUrl||'')}"><button class="btn pri" onclick="saveDriveUrl()">सेव</button></div>
-  <button class="btn blk" onclick="driveSyncSave()">☁️ गूगल ड्राइव में बैकअप अपडेट करें</button>
-  <button class="btn blk" onclick="driveSyncRestore()">🔄 गूगल ड्राइव से वापस लाएँ</button>
+  <div class="row"><input id="durl" placeholder="Google Sheet Apps Script URL यहाँ पेस्ट करें" value="${esc(D.sheetUrl||'')}"><button class="btn pri" onclick="saveSheetUrl()">सेव</button></div>
+  <button class="btn blk" onclick="syncNow()">🔄 अभी Sync करें (Sheet से डेटा लाएँ)</button>
+  <button class="btn blk" onclick="pushAllToSheet()">📤 फ़ोन का पूरा डेटा Sheet में भेजें</button>
+  <label class="item" style="cursor:pointer;margin-bottom:8px"><span><b>📅 रोज़ाना ऑटो बैकअप (Drive)</b><small>दिन में पहली बार ऐप खुलने पर अपने आप सेव</small></span><input type="checkbox" style="width:20px;height:20px" ${D.autoDailyBackup!==false?'checked':''} onchange="D.autoDailyBackup=this.checked;save();syncSettings();toast(this.checked?'रोज़ाना ऑटो बैकअप चालू हो गया':'रोज़ाना ऑटो बैकअप बंद')"></label>
   <button class="btn blk" onclick="shareBackup()">📲 व्हाट्सऐप / शेयर पर भेजें</button>
   <button class="btn blk" onclick="backup()">💾 बैकअप फ़ाइल डाउनलोड करें</button>
   <label class="btn blk" style="display:block">📥 फ़ाइल से वापस लाएँ<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this)"></label>
@@ -526,12 +610,12 @@ function renderPrakriya(){
   return `<button class="btn" onclick="go('more')" style="margin-bottom:10px">← वापस</button>
   <div class="card"><div class="ch"><b>लाइसेंस / रजिस्ट्रेशन चेकलिस्ट</b><span class="amt">${done}/${D.prakriya.length}</span></div>
   ${D.prakriya.map((x,i)=>`<div class="item" style="cursor:default;align-items:center"><div style="flex:1"><span class="${x.s==='हो गया'?'pos':''}">${x.s==='हो गया'?'✔ ':''}${esc(x.t)}</span></div>
-  <select style="width:96px;padding:6px" onchange="D.prakriya[${i}].s=this.value;save();render()">${st.map(s=>`<option ${s===x.s?'selected':''}>${s}</option>`).join('')}</select>
-  <button class="x" onclick="D.prakriya.splice(${i},1);save();render()">🗑</button></div>`).join('')}
+  <select style="width:96px;padding:6px" onchange="D.prakriya[${i}].s=this.value;save();syncSettings();render()">${st.map(s=>`<option ${s===x.s?'selected':''}>${s}</option>`).join('')}</select>
+  <button class="x" onclick="D.prakriya.splice(${i},1);save();syncSettings();render()">🗑</button></div>`).join('')}
   <div class="btns"><button class="btn" onclick="addPr()">+ नया काम जोड़ें</button></div>
   <div class="note">अपने इलाके के नियम अलग हो सकते हैं - स्थानीय विभाग से पक्का कर लें।</div></div>`;
 }
-function addPr(){const t=prompt('काम का नाम');if(t&&t.trim()){D.prakriya.push({t:t.trim(),s:'बाकी'});save();render()}}
+function addPr(){const t=prompt('काम का नाम');if(t&&t.trim()){D.prakriya.push({t:t.trim(),s:'बाकी'});save();syncSettings();render()}}
 
 function rename(key,a,b){
   if(key==='friends'){
@@ -569,7 +653,7 @@ function editList(key,title){
         fin.push(nv);
       });
       if(key==='friends'&&!fin.length){toast('कम से कम एक नाम रखें');return}
-      D[key]=fin;save();closeForm();render();toast('सेव हो गया');
+      D[key]=fin;save();syncSettings();closeForm();render();toast('सेव हो गया');
     };
   };
   draw();
@@ -598,40 +682,10 @@ async function shareBackup(){
   }
   backup();
 }
-function saveDriveUrl(){
+function saveSheetUrl(){
   const u=($('#durl').value||'').trim();
   if(u&&!u.startsWith('https://script.google.com/')){toast('सही Apps Script URL डालें');return}
-  D.driveUrl=u;save();toast(u?'ड्राइव लिंक सेव हो गया':'ड्राइव लिंक हटा दिया गया');
-}
-async function driveSyncSave(){
-  const u=(D.driveUrl||'').trim();
-  if(!u){toast('पहले ऊपर गूगल ड्राइव Apps Script URL सेव करें');return}
-  toast('गूगल ड्राइव में अपडेट हो रहा है...');
-  try{
-    D.lastBackup=today();save();
-    const res=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(D)});
-    const j=await res.json();
-    if(!j.ok)throw new Error(j.error||'Error');
-    render();toast('गूगल ड्राइव में बैकअप अपडेट हो गया!');
-  }catch(e){
-    toast('अपडेट नहीं हो पाया — इंटरनेट और URL चेक करें');
-  }
-}
-async function driveSyncRestore(){
-  const u=(D.driveUrl||'').trim();
-  if(!u){toast('पहले ऊपर गूगल ड्राइव Apps Script URL सेव करें');return}
-  toast('गूगल ड्राइव से डेटा लाया जा रहा है...');
-  try{
-    const res=await fetch(u);
-    const j=await res.json();
-    if(!j.ok||!j.data||!Array.isArray(j.data.kharcha))throw new Error(j.error||'No data');
-    if(!confirm('गूगल ड्राइव वाले बैकअप से मौजूदा डेटा बदल जाएगा। आगे बढ़ें?'))return;
-    D=Object.assign(JSON.parse(JSON.stringify(DEF)),j.data);
-    if(!D.driveUrl)D.driveUrl=u;
-    save();render();toast('गूगल ड्राइव से बैकअप वापस आ गया!');
-  }catch(e){
-    toast('डेटा नहीं मिल पाया — URL या बैकअप फाइल चेक करें');
-  }
+  D.sheetUrl=u;save();render();toast(u?'Google Sheet लिंक सेव हो गया':'लिंक हटा दिया गया');
 }
 function restore(inp){
   const f=inp.files[0];if(!f)return;
@@ -671,7 +725,8 @@ function render(){
   const nv=view==='prakriya'?'more':view;
   $('#nav').innerHTML=NAV.map(n=>`<button class="${n[0]===nv?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('');
   if(view==='kharcha')kList();
-  $('#sub').textContent=memOnly?'⚠️ डेटा सेव नहीं हो रहा - Chrome में खोलें':'आपका डेटा इसी डिवाइस में सुरक्षित है';
+  $('#sub').textContent=memOnly?'⚠️ डेटा सेव नहीं हो रहा - Chrome में खोलें':((D.sheetUrl||'').trim()?'Google Sheet Live Sync चालू है':'आपका डेटा इसी डिवाइस में सुरक्षित है');
+  const sb=$('#syncBtn');if(sb)sb.style.display=(D.sheetUrl||'').trim()?'block':'none';
 }
 function go(v){view=v;render();window.scrollTo(0,0)}
 
@@ -681,6 +736,8 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
 render();
+if((D.sheetUrl||'').trim())syncNow(true);
+window.addEventListener('online',()=>flushSync());
 </script>
 </body>
 </html>
