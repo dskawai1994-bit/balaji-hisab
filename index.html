@@ -158,7 +158,7 @@ async function syncNow(silent){
   if(!silent)toast('Google Sheet से Sync हो रहा है...');
   await flushSync();
   try{
-    const res=await fetch(u);
+    const sep=u.includes('?')?'&':'?';const res=await fetch(u+sep+'_t='+Date.now(),{cache:'no-store'});
     const j=await res.json();
     if(!j.ok||!j.data)throw new Error(j.error||'Fetch error');
     const keepUrl=D.sheetUrl;
