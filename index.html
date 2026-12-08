@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1F4E78">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>श्री बालाजी एंटरप्राइजेज</title>
+<style>
+:root{--b:#1F4E78;--bg:#f2f5f9;--c:#fff;--t:#1d2733;--m:#6b7785;--g:#2e7d32;--r:#c62828;--o:#ef6c00;--l:#dfe5ec}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Nirmala UI","Noto Sans Devanagari","Mangal",system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:78px;font-size:15px}
+header{background:var(--b);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px}
+header small{opacity:.85;font-size:12px}
+main{padding:12px;max-width:760px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--l);display:flex;z-index:6}
+nav button{flex:1;border:0;background:none;padding:7px 0 6px;font:inherit;font-size:10px;color:var(--m);display:flex;flex-direction:column;align-items:center;gap:1px}
+nav button span{font-size:19px}
+nav button.on{color:var(--b);font-weight:700;background:#eef3f9}
+.card{background:var(--c);border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--c);border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.stat small{color:var(--m);display:block;font-size:12px}
+.stat b{font-size:17px}
+.pos{color:var(--g)}.neg{color:var(--r)}.warn{color:var(--o)}
+.item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--l);cursor:pointer}
+.item:last-child{border-bottom:0}
+.item small{display:block;color:var(--m);font-size:12px;margin-top:2px}
+.amt{font-weight:700;white-space:nowrap}
+.btn{border:1px solid var(--b);background:#fff;color:var(--b);border-radius:10px;padding:10px 14px;font:inherit;font-weight:600}
+.btn.pri{background:var(--b);color:#fff}
+.btn.dng{border-color:var(--r);color:var(--r)}
+.btn.blk{display:block;width:100%;text-align:left;margin-bottom:8px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btns .btn{flex:1}
+.bar{height:8px;background:var(--l);border-radius:6px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--g)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--l)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--m);font-weight:600}
+.alert{background:#fff4e5;border:1px solid #ffcc80;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:13px}
+.alert.bad{background:#fdecea;border-color:#f5a9a3}
+.empty{color:var(--m);text-align:center;padding:18px 0}
+input,select{font:inherit;width:100%;padding:10px;border:1px solid #c5ced8;border-radius:8px;background:#fff}
+.flt{display:flex;gap:8px;margin-bottom:10px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#modal.on{display:flex}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px}
+.sh-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:16px}
+.x{border:0;background:#eef1f5;border-radius:8px;padding:6px 10px;font:inherit}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{grid-column:1/-1;display:block}
+.fld.half{grid-column:span 1}
+.fld span{display:block;font-size:12px;color:var(--m);margin-bottom:3px}
+.row{display:flex;gap:8px;margin-bottom:8px}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;display:none;z-index:30;max-width:90%}
+.note{color:var(--m);font-size:12px;margin-top:6px}
+.rcpt{border:1px solid var(--l);border-radius:10px;padding:14px;background:#fff}
+.rcpt h2{margin:0 0 2px;font-size:18px;color:var(--b);text-align:center}
+.rcpt .sub{text-align:center;color:var(--m);font-size:12px;margin-bottom:10px}
+.rcpt-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--l);font-size:14px}
+.rcpt-row:last-child{border-bottom:0}
+@media print{
+  body{background:#fff;padding:0}
+  header,main,nav,#toast,.no-print{display:none!important}
+  #modal{position:static;display:block!important;background:#fff}
+  .sheet{max-width:100%;box-shadow:none;padding:0;max-height:none}
+  .rcpt{border:1px solid #999}
+}
+</style>
+</head>
+<body>
+<header><h1>श्री बालाजी एंटरप्राइजेज</h1><small id="sub">आपका डेटा इसी डिवाइस में सुरक्षित है</small></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script>
+const KEY='balaji_hisab_v1';
+const UDH='उधार';
+const DEF={
+ cats:['ज़मीन / किराया','शेड और निर्माण','मशीन (मिक्सर / वाइब्रेटर)','साँचा / मोल्ड','सीमेंट','रेत / बजरी','सरिया / तार','बिजली और पानी','मज़दूरी','ढुलाई / गाड़ी भाड़ा','लाइसेंस / रजिस्ट्रेशन','क्योरिंग टंकी (हौद)','बीमा','मशीन मरम्मत','अन्य / छोटे खर्चे'],
+ friends:['दोस्त 1','दोस्त 2','दोस्त 3'],
+ suppliers:[],
+ pay:['नकद','यूपीआई','बैंक ट्रांसफर','चेक',UDH],
+ kharcha:[],bikri:[],udhaar:[],poonji:[],stock:[],budget:{},split:'equal',lastBackup:'',
+ prakriya:[
+  'उद्यम (एमएसएमई) रजिस्ट्रेशन','जीएसटी रजिस्ट्रेशन','फ़र्म / पार्टनरशिप डीड बनवाना','फ़र्म का पैन और चालू बैंक खाता',
+  'बिजली कनेक्शन और लोड मंज़ूर करवाना','प्रदूषण बोर्ड की अनुमति (ज़रूरत हो तो)','फ़ैक्टरी / दुकान लाइसेंस, पंचायत या नगर निगम अनुमति',
+  'ज़मीन का किरायानामा या रजिस्ट्री','मज़दूरों के लिए पीएफ / ईएसआई','बीमा (प्लांट, माल, मज़दूर)','मशीन और मोल्ड खरीदना',
+  'क्योरिंग टंकी / हौद बनाना','पहला टेस्ट पोल बनाकर जाँच'].map(t=>({t,s:'बाकी'}))
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const inr=n=>'₹'+num(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const inDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const fd=s=>s?s.split('-').reverse().join('-'):'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const sum=(a,f)=>a.reduce((t,x)=>t+num(f(x)),0);
+const byDate=a=>[...a].sort((x,y)=>(y.date||'').localeCompare(x.date||''));
+const uniq=a=>[...new Set(a.filter(Boolean))];
+
+let D, memOnly=false, view='home';
+const flt={month:'',q:''};
+
+function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(KEY)}catch(e){memOnly=true}
+  let x=null;
+  try{x=raw?JSON.parse(raw):null}catch(e){x=null}
+  D=Object.assign(JSON.parse(JSON.stringify(DEF)),x||{});
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){memOnly=true;toast('सेव नहीं हो पा रहा - बैकअप डाउनलोड कर लें')}
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2600)}
+
+/* ---------- हिसाब ---------- */
+function sups(){return uniq([...D.suppliers,...D.kharcha.map(x=>x.supplier),...D.udhaar.map(x=>x.supplier)])}
+function custs(){return uniq(D.bikri.map(x=>x.grahak))}
+function supBal(){
+  const m={};
+  D.udhaar.forEach(x=>{
+    const s=x.supplier||'(नाम नहीं)';
+    m[s]=m[s]||{s,liya:0,chuk:0,due:''};
+    if(x.kind==='liya'){m[s].liya+=num(x.amt);if(x.due&&(!m[s].due||x.due<m[s].due))m[s].due=x.due}
+    else m[s].chuk+=num(x.amt);
+  });
+  return Object.values(m).map(o=>({...o,baaki:o.liya-o.chuk})).sort((a,b)=>b.baaki-a.baaki);
+}
+function custBal(){
+  const m={};
+  D.bikri.forEach(x=>{const g=x.grahak||'(नाम नहीं)';m[g]=m[g]||{g,total:0,mila:0};m[g].total+=num(x.total);m[g].mila+=num(x.mila)});
+  return Object.values(m).map(o=>({...o,baaki:o.total-o.mila})).sort((a,b)=>b.baaki-a.baaki);
+}
+function calc(){
+  const tot=sum(D.kharcha,x=>x.kul);
+  const poonji=sum(D.poonji,x=>x.amt);
+  const sales=sum(D.bikri,x=>x.total);
+  const mila=sum(D.bikri,x=>x.mila);
+  const supBaaki=sum(D.udhaar,x=>x.kind==='liya'?x.amt:-x.amt);
+  const paid=D.friends.map(f=>sum(D.kharcha.filter(x=>x.kisne===f&&x.pay!==UDH),x=>x.kul)+sum(D.udhaar.filter(x=>x.kind==='chukaya'&&x.who===f),x=>x.amt));
+  const out=paid.reduce((a,b)=>a+b,0);
+  const pj=D.friends.map(f=>sum(D.poonji.filter(x=>x.dost===f),x=>x.amt));
+  const pjt=pj.reduce((a,b)=>a+b,0);
+  const n=D.friends.length||1;
+  const share=D.friends.map((f,i)=>D.split==='poonji'&&pjt>0?out*pj[i]/pjt:out/n);
+  const net=paid.map((p,i)=>p-share[i]);
+  const cr=[],db=[];
+  net.forEach((v,i)=>{if(v>0.5)cr.push({i,v});else if(v<-0.5)db.push({i,v:-v})});
+  const tr=[];let a=0,b=0;
+  while(a<db.length&&b<cr.length){
+    const m=Math.min(db[a].v,cr[b].v);
+    tr.push([db[a].i,cr[b].i,m]);db[a].v-=m;cr[b].v-=m;
+    if(db[a].v<0.5)a++;if(cr[b].v<0.5)b++;
+  }
+  return {tot,poonji,sales,mila,custBaaki:sales-mila,supBaaki,profit:sales-tot,paid,out,pj,share,net,tr};
+}
+function catSpent(c){return sum(D.kharcha.filter(x=>x.shreni===c),x=>x.kul)}
+
+/* ---------- फ़ॉर्म ---------- */
+function fieldHtml(f,v){
+  const val=v[f.k]!=null?v[f.k]:(f.def!=null?f.def:'');
+  let c;
+  if(f.t==='select'){
+    const o=[...f.o];if(val&&!o.includes(val))o.push(val);
+    c=`<select name="${f.k}" ${f.req?'required':''}><option value="">चुनें</option>${o.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  }else{
+    c=`<input name="${f.k}" type="${f.t}" ${f.t==='number'?'step="any" inputmode="decimal"':''} value="${esc(val)}" ${f.list?`list="dl_${f.k}"`:''} ${f.req?'required':''}>`;
+    if(f.list)c+=`<datalist id="dl_${f.k}">${f.list.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+  }
+  return `<label class="fld ${f.half?'half':''}" data-k="${f.k}"><span>${esc(f.l)}</span>${c}</label>`;
+}
+function openForm(o){
+  const v=o.values||{};
+  const m=$('#modal');
+  m.innerHTML=`<div class="sheet"><div class="sh-h"><b>${esc(o.title)}</b><button class="x" type="button" onclick="closeForm()">✕</button></div>
+  <form id="f" autocomplete="off"><div class="fg">${o.fields.map(f=>fieldHtml(f,v)).join('')}</div>
+  <div class="btns"><button class="btn pri" type="submit">सेव करें</button>${o.onDelete?'<button class="btn dng" type="button" id="fdel">हटाएँ</button>':''}</div></form></div>`;
+  m.classList.add('on');
+  const form=$('#f');
+  const get=()=>Object.fromEntries(new FormData(form).entries());
+  const upd=()=>{
+    const cur=get();
+    o.fields.forEach(f=>{
+      if(!f.showIf)return;
+      const w=form.querySelector(`[data-k="${f.k}"]`);
+      const on=!!f.showIf(cur);
+      w.style.display=on?'':'none';
+      const el=w.querySelector('input,select');
+      if(f.req)el.required=on;
+    });
+  };
+  form.addEventListener('input',upd);form.addEventListener('change',upd);
+  if(o.init)o.init(form);
+  upd();
+  form.onsubmit=e=>{e.preventDefault();const r=o.onSave(get());if(r!==false)closeForm()};
+  if(o.onDelete)$('#fdel').onclick=()=>{if(confirm('पक्का हटाएँ?')){o.onDelete();closeForm()}};
+}
+function closeForm(){const m=$('#modal');m.classList.remove('on');m.innerHTML=''}
+function autoTotal(a,b,t){
+  return form=>{
+    const el=form.elements[t];
+    let touched=!!el.value&&num(el.value)!==num(form.elements[a].value)*num(form.elements[b].value);
+    form.addEventListener('input',e=>{
+      if(e.target.name===t){touched=true;return}
+      if((e.target.name===a||e.target.name===b)&&!touched){
+        const x=num(form.elements[a].value)*num(form.elements[b].value);
+        if(x>0)el.value=+x.toFixed(2);
+      }
+    });
+  };
+}
+
+/* ---------- खर्चा ---------- */
+function kForm(id){
+  const e=id?D.kharcha.find(x=>x.id===id):null;
+  openForm({
+    title:e?'खर्चा बदलें':'नया खर्चा',
+    values:e||{date:today(),kisne:D.friends.length===1?D.friends[0]:''},
+    fields:[
+      {k:'date',l:'तारीख',t:'date',req:1},
+      {k:'shreni',l:'श्रेणी',t:'select',o:D.cats,req:1},
+      {k:'vivaran',l:'विवरण (क्या खरीदा / कौन सा काम)',t:'text'},
+      {k:'supplier',l:'सप्लायर / दुकान',t:'text',list:sups()},
+      {k:'matra',l:'मात्रा',t:'number',half:1},
+      {k:'dar',l:'दर',t:'number',half:1},
+      {k:'kul',l:'कुल रकम',t:'number',req:1},
+      {k:'gst',l:'जीएसटी रकम (अगर हो)',t:'number'},
+      {k:'kisne',l:'किसने पैसे दिए',t:'select',o:D.friends,req:1},
+      {k:'pay',l:'भुगतान का तरीका',t:'select',o:D.pay,req:1},
+      {k:'due',l:'उधार चुकाने की तारीख',t:'date',showIf:v=>v.pay===UDH},
+      {k:'bill',l:'बिल नंबर',t:'text',half:1},
+      {k:'note',l:'टिप्पणी',t:'text',half:1}
+    ],
+    init:autoTotal('matra','dar','kul'),
+    onSave:v=>saveK(id,v),
+    onDelete:e?()=>{D.kharcha=D.kharcha.filter(x=>x.id!==id);D.udhaar=D.udhaar.filter(u=>u.ref!==id);save();render()}:null
+  });
+}
+function saveK(id,v){
+  v.matra=num(v.matra);v.dar=num(v.dar);v.gst=num(v.gst);
+  v.kul=num(v.kul)||v.matra*v.dar;
+  if(!v.kul){toast('रकम डालें');return false}
+  v.supplier=(v.supplier||'').trim();
+  if(v.pay===UDH&&!v.supplier){toast('उधार के लिए सप्लायर का नाम डालें');return false}
+  if(v.pay!==UDH)v.due='';
+  let e;
+  if(id){e=D.kharcha.find(x=>x.id===id);Object.assign(e,v)}
+  else{e=Object.assign({id:uid()},v);D.kharcha.unshift(e)}
+  D.udhaar=D.udhaar.filter(u=>u.ref!==e.id);
+  if(e.pay===UDH)D.udhaar.unshift({id:uid(),ref:e.id,date:e.date,supplier:e.supplier,note:e.vivaran,kind:'liya',amt:e.kul,due:e.due||''});
+  if(e.supplier&&!sups().includes(e.supplier))D.suppliers.push(e.supplier);
+  save();render();toast('खर्चा सेव हो गया');
+}
+function kList(){
+  const q=flt.q.trim().toLowerCase();
+  const list=byDate(D.kharcha).filter(x=>(!flt.month||(x.date||'').slice(0,7)===flt.month)&&(!q||[x.vivaran,x.supplier,x.shreni,x.kisne,x.bill,x.note].join(' ').toLowerCase().includes(q)));
+  const el=$('#klist');if(!el)return;
+  el.innerHTML=list.length?`<div class="note" style="margin:0 0 6px">${list.length} एंट्री · कुल ${inr(sum(list,x=>x.kul))}</div>`+list.map(x=>
+    `<div class="item" onclick="kForm('${x.id}')"><div><b>${esc(x.vivaran||x.shreni)}</b><small>${fd(x.date)} · ${esc(x.shreni)}${x.supplier?' · '+esc(x.supplier):''} · ${esc(x.kisne)} · ${esc(x.pay)}</small></div><div class="amt">${inr(x.kul)}</div></div>`).join(''):'<div class="empty">कोई एंट्री नहीं मिली</div>';
+}
+function renderKharcha(){
+  const months=uniq(D.kharcha.map(x=>(x.date||'').slice(0,7))).sort().reverse();
+  return `<div class="btns" style="margin:0 0 10px"><button class="btn pri" onclick="kForm()">+ नया खर्चा</button></div>
+  <div class="flt"><select onchange="flt.month=this.value;kList()"><option value="">सभी महीने</option>${months.map(m=>`<option value="${m}" ${m===flt.month?'selected':''}>${m.split('-').reverse().join('-')}</option>`).join('')}</select>
+  <input placeholder="खोजें…" value="${esc(flt.q)}" oninput="flt.q=this.value;kList()"></div>
+  <div class="card" id="klist"></div>`;
+}
+
+/* ---------- बिक्री ---------- */
+function bForm(id,kind){
+  const e=id?D.bikri.find(x=>x.id===id):null;
+  kind=e?e.kind:kind;
+  const isSale=kind==='sale';
+  openForm({
+    title:(e?'बदलें: ':'')+(isSale?'बिक्री':'ग्राहक से पैसा मिला'),
+    values:e||{date:today()},
+    fields:isSale?[
+      {k:'date',l:'तारीख',t:'date',req:1},
+      {k:'grahak',l:'ग्राहक का नाम',t:'text',req:1,list:custs()},
+      {k:'pole',l:'पोल की संख्या',t:'number',half:1,req:1},
+      {k:'dar',l:'दर प्रति पोल',t:'number',half:1},
+      {k:'total',l:'कुल रकम',t:'number',req:1},
+      {k:'mila',l:'अभी कितना मिला',t:'number'},
+      {k:'note',l:'टिप्पणी',t:'text'}
+    ]:[
+      {k:'date',l:'तारीख',t:'date',req:1},
+      {k:'grahak',l:'ग्राहक का नाम',t:'text',req:1,list:custs()},
+      {k:'mila',l:'कितना पैसा मिला',t:'number',req:1},
+      {k:'note',l:'टिप्पणी',t:'text'}
+    ],
+    init:isSale?autoTotal('pole','dar','total'):null,
+    onSave:v=>{
+      v.grahak=(v.grahak||'').trim();v.mila=num(v.mila);
+      if(isSale){v.pole=num(v.pole);v.dar=num(v.dar);v.total=num(v.total)||v.pole*v.dar;if(!v.total){toast('रकम डालें');return false}}
+      else{v.total=0;if(!v.mila){toast('रकम डालें');return false}}
+      v.kind=kind;
+      if(e)Object.assign(e,v);else D.bikri.unshift(Object.assign({id:uid()},v));
+      save();render();toast('सेव हो गया');
+    },
+    onDelete:e?()=>{D.bikri=D.bikri.filter(x=>x.id!==id);save();render()}:null
+  });
+}
+function renderBikri(){
+  const cb=custBal();
+  const list=byDate(D.bikri).slice(0,60);
+  return `<div class="btns" style="margin:0 0 10px"><button class="btn pri" onclick="bForm(null,'sale')">+ नई बिक्री</button><button class="btn" onclick="bForm(null,'pay')">+ पैसा मिला</button></div>
+  <div class="card"><div class="ch"><b>ग्राहकों से बाकी</b><span class="amt">${inr(sum(cb,x=>x.baaki))}</span></div>
+  ${cb.length?cb.map(x=>`<div class="item" onclick="bForm(null,'pay')"><div><b>${esc(x.g)}</b><small>कुल ${inr(x.total)} · मिला ${inr(x.mila)}</small></div><div class="amt ${x.baaki>0.5?'neg':'pos'}">${inr(x.baaki)}</div></div>`).join(''):'<div class="empty">अभी कोई बिक्री नहीं</div>'}</div>
+  <div class="card"><div class="ch"><b>हाल की एंट्रियाँ</b></div>
+  ${list.length?list.map(x=>`<div class="item" onclick="showReceipt('${x.id}')"><div><b>${esc(x.grahak||'(नाम नहीं)')}</b><small>${fd(x.date)} · ${x.kind==='sale'?esc(x.pole)+' पोल × '+inr(x.dar)+' · मिला '+inr(x.mila):'पैसा मिला'}</small></div><div class="amt">${x.kind==='sale'?inr(x.total):'+ '+inr(x.mila)}</div></div>`).join(''):'<div class="empty">—</div>'}</div>`;
+}
+
+/* ---------- उधार ---------- */
+function uForm(id,kind){
+  const e=id?D.udhaar.find(x=>x.id===id):null;
+  if(e&&e.ref){toast('यह उधार खर्चा टैब की एंट्री से बना है - वहीं से बदलें');return}
+  kind=e?e.kind:kind;
+  const pay=kind==='chukaya';
+  openForm({
+    title:(e?'बदलें: ':'')+(pay?'सप्लायर को भुगतान किया':'पुराना / शुरुआती उधार'),
+    values:e||{date:today(),supplier:(typeof kind==='string'&&uForm.pre)||''},
+    fields:pay?[
+      {k:'date',l:'तारीख',t:'date',req:1},
+      {k:'supplier',l:'सप्लायर',t:'text',req:1,list:sups()},
+      {k:'amt',l:'कितना चुकाया',t:'number',req:1},
+      {k:'who',l:'किसने चुकाया',t:'select',o:D.friends,req:1},
+      {k:'note',l:'टिप्पणी',t:'text'}
+    ]:[
+      {k:'date',l:'तारीख',t:'date',req:1},
+      {k:'supplier',l:'सप्लायर',t:'text',req:1,list:sups()},
+      {k:'amt',l:'कुल उधार रकम',t:'number',req:1},
+      {k:'due',l:'देने की तारीख',t:'date'},
+      {k:'note',l:'टिप्पणी',t:'text'}
+    ],
+    onSave:v=>{
+      v.amt=num(v.amt);v.supplier=v.supplier.trim();v.kind=kind;
+      if(!v.amt){toast('रकम डालें');return false}
+      if(e)Object.assign(e,v);else D.udhaar.unshift(Object.assign({id:uid()},v));
+      if(!sups().includes(v.supplier))D.suppliers.push(v.supplier);
+      save();render();toast('सेव हो गया');
+    },
+    onDelete:e?()=>{D.udhaar=D.udhaar.filter(x=>x.id!==id);save();render()}:null
+  });
+}
+function payTo(s){uForm.pre=s;uForm(null,'chukaya');uForm.pre=''}
+function renderUdhaar(){
+  const sb=supBal();
+  const list=byDate(D.udhaar).slice(0,60);
+  return `<div class="btns" style="margin:0 0 10px"><button class="btn pri" onclick="uForm(null,'chukaya')">+ भुगतान किया</button><button class="btn" onclick="uForm(null,'liya')">+ पुराना उधार</button></div>
+  <div class="note" style="margin:0 0 10px">उधार का माल खरीदने पर खर्चा टैब में भुगतान का तरीका "उधार" चुनिए, यहाँ अपने आप जुड़ जाएगा।</div>
+  <div class="card"><div class="ch"><b>सप्लायर को बाकी</b><span class="amt">${inr(sum(sb,x=>x.baaki))}</span></div>
+  ${sb.length?sb.map(x=>{
+    const late=x.baaki>0.5&&x.due&&x.due<today();
+    return `<div class="item" onclick="payTo('${esc(x.s).replace(/'/g,'&#39;')}')"><div><b>${esc(x.s)}</b><small>कुल ${inr(x.liya)} · चुकाया ${inr(x.chuk)}${x.due&&x.baaki>0.5?' · देना: '+fd(x.due):''}${late?' · <span class="neg">देर हो गई</span>':''}</small></div><div class="amt ${x.baaki>0.5?'neg':'pos'}">${inr(x.baaki)}</div></div>`}).join(''):'<div class="empty">कोई उधार नहीं</div>'}
+  <div class="note">किसी सप्लायर पर दबाकर सीधे भुगतान लिख सकते हैं।</div></div>
+  <div class="card"><div class="ch"><b>हाल की एंट्रियाँ</b></div>
+  ${list.length?list.map(x=>`<div class="item" onclick="uForm('${x.id}')"><div><b>${esc(x.supplier)}</b><small>${fd(x.date)} · ${x.kind==='liya'?'उधार लिया'+(x.due?' · देना: '+fd(x.due):''):'चुकाया ('+esc(x.who)+')'}${x.note?' · '+esc(x.note):''}</small></div><div class="amt ${x.kind==='liya'?'neg':'pos'}">${x.kind==='liya'?'+':'−'} ${inr(x.amt)}</div></div>`).join(''):'<div class="empty">—</div>'}</div>`;
+}
+
+/* ---------- रसीद (PDF / प्रिंट) ---------- */
+function showReceipt(id){
+  const e=D.bikri.find(x=>x.id===id);if(!e)return;
+  const baaki=e.kind==='sale'?num(e.total)-num(e.mila):0;
+  const m=$('#modal');
+  m.innerHTML=`<div class="sheet"><div class="sh-h no-print"><b>बिक्री रसीद</b><button class="x" onclick="closeForm()">✕</button></div>
+  <div class="rcpt">
+    <h2>श्री बालाजी एंटरप्राइजेज</h2>
+    <div class="sub">रसीद / बिल · तारीख: ${fd(e.date)}</div>
+    <div class="rcpt-row"><span>ग्राहक</span><b>${esc(e.grahak||'-')}</b></div>
+    ${e.kind==='sale'?`
+    <div class="rcpt-row"><span>पोल की संख्या</span><b>${esc(e.pole)}</b></div>
+    <div class="rcpt-row"><span>दर प्रति पोल</span><b>${inr(e.dar)}</b></div>
+    <div class="rcpt-row"><span>कुल रकम</span><b>${inr(e.total)}</b></div>
+    <div class="rcpt-row"><span>प्राप्त रकम</span><b class="pos">${inr(e.mila)}</b></div>
+    <div class="rcpt-row"><span>बाकी रकम</span><b class="${baaki>0.5?'neg':'pos'}">${inr(baaki)}</b></div>
+    `:`<div class="rcpt-row"><span>प्राप्त रकम</span><b class="pos">${inr(e.mila)}</b></div>`}
+    ${e.note?`<div class="rcpt-row"><span>टिप्पणी</span><span>${esc(e.note)}</span></div>`:''}
+    <div class="note" style="text-align:center;margin-top:12px">धन्यवाद!</div>
+  </div>
+  <div class="btns no-print"><button class="btn pri" onclick="window.print()">🖨️ प्रिंट / PDF सेव करें</button><button class="btn" onclick="bForm('${e.id}')">✏️ बदलें</button></div></div>`;
+  m.classList.add('on');
+}
+
+/* ---------- स्टॉक / इन्वेंटरी ---------- */
+function stockItems(){return uniq(['सीमेंट (बोरी)','तैयार पोल','रेत / बजरी (ट्रॉली)','सरिया / तार (किलो)',...(D.stock||[]).map(x=>x.item)])}
+function stockBal(){
+  const m={};
+  (D.stock||[]).forEach(x=>{
+    const k=x.item||'(नाम नहीं)';
+    m[k]=m[k]||{item:k,inQ:0,outQ:0};
+    if(x.kind==='in')m[k].inQ+=num(x.qty);else m[k].outQ+=num(x.qty);
+  });
+  return Object.values(m).map(o=>({...o,bal:o.inQ-o.outQ})).sort((a,b)=>a.item.localeCompare(b.item));
+}
+function sForm(id,kind){
+  const e=id?D.stock.find(x=>x.id===id):null;
+  kind=e?e.kind:kind;
+  const isIn=kind==='in';
+  openForm({
+    title:(e?'बदलें: ':'')+(isIn?'स्टॉक आया (+)':'स्टॉक खर्च / गया (-)'),
+    values:e||{date:today()},
+    fields:[
+      {k:'date',l:'तारीख',t:'date',req:1},
+      {k:'item',l:'सामान का नाम (जैसे सीमेंट, तैयार पोल)',t:'text',req:1,list:stockItems()},
+      {k:'qty',l:'मात्रा (संख्या / बोरी / किलो)',t:'number',req:1},
+      {k:'note',l:'टिप्पणी',t:'text'}
+    ],
+    onSave:v=>{
+      v.qty=num(v.qty);v.item=(v.item||'').trim();v.kind=kind;
+      if(!v.qty||!v.item){toast('सामान और मात्रा डालें');return false}
+      if(e)Object.assign(e,v);else D.stock.unshift(Object.assign({id:uid()},v));
+      save();render();toast('स्टॉक सेव हो गया');
+    },
+    onDelete:e?()=>{D.stock=D.stock.filter(x=>x.id!==id);save();render()}:null
+  });
+}
+function renderStock(){
+  const sb=stockBal();
+  const list=byDate(D.stock||[]).slice(0,60);
+  const soldPoles=sum(D.bikri.filter(x=>x.kind==='sale'),x=>x.pole);
+  return `<div class="btns" style="margin:0 0 10px"><button class="btn pri" onclick="sForm(null,'in')">+ स्टॉक आया</button><button class="btn" onclick="sForm(null,'out')">− स्टॉक गया</button></div>
+  <div class="card"><div class="ch"><b>मौजूदा स्टॉक</b><span class="note" style="margin:0">कुल बिके पोल: ${soldPoles}</span></div>
+  ${sb.length?sb.map(x=>`<div class="item" style="cursor:default"><div><b>${esc(x.item)}</b><small>आया ${x.inQ} · गया ${x.outQ}</small></div><div class="amt ${x.bal<=0?'neg':'pos'}">${x.bal}</div></div>`).join(''):'<div class="empty">अभी कोई स्टॉक एंट्री नहीं</div>'}</div>
+  <div class="card"><div class="ch"><b>हाल की स्टॉक एंट्रियाँ</b></div>
+  ${list.length?list.map(x=>`<div class="item" onclick="sForm('${x.id}')"><div><b>${esc(x.item)}</b><small>${fd(x.date)} · ${x.kind==='in'?'स्टॉक आया':'स्टॉक गया'}${x.note?' · '+esc(x.note):''}</small></div><div class="amt ${x.kind==='in'?'pos':'neg'}">${x.kind==='in'?'+':'−'} ${x.qty}</div></div>`).join(''):'<div class="empty">—</div>'}</div>`;
+}
+
+/* ---------- पूंजी ---------- */
+function pForm(id){
+  const e=id?D.poonji.find(x=>x.id===id):null;
+  openForm({
+    title:e?'पूंजी बदलें':'पूंजी जोड़ें',
+    values:e||{date:today()},
+    fields:[{k:'date',l:'तारीख',t:'date',req:1},{k:'dost',l:'दोस्त',t:'select',o:D.friends,req:1},{k:'amt',l:'रकम',t:'number',req:1},{k:'note',l:'टिप्पणी',t:'text'}],
+    onSave:v=>{v.amt=num(v.amt);if(!v.amt){toast('रकम डालें');return false}
+      if(e)Object.assign(e,v);else D.poonji.unshift(Object.assign({id:uid()},v));save();render();toast('सेव हो गया')},
+    onDelete:e?()=>{D.poonji=D.poonji.filter(x=>x.id!==id);save();render()}:null
+  });
+}
+function renderPoonji(){
+  const c=calc();
+  return `<div class="btns" style="margin:0 0 10px"><button class="btn pri" onclick="pForm()">+ पूंजी जोड़ें</button></div>
+  <div class="card"><div class="ch"><b>हर दोस्त की पूंजी</b><span class="amt">${inr(c.poonji)}</span></div>
+  ${D.friends.map((f,i)=>`<div class="item" style="cursor:default"><div><b>${esc(f)}</b></div><div class="amt">${inr(c.pj[i])}</div></div>`).join('')}</div>
+  <div class="card"><div class="ch"><b>एंट्रियाँ</b></div>
+  ${D.poonji.length?byDate(D.poonji).map(x=>`<div class="item" onclick="pForm('${x.id}')"><div><b>${esc(x.dost)}</b><small>${fd(x.date)}${x.note?' · '+esc(x.note):''}</small></div><div class="amt">${inr(x.amt)}</div></div>`).join(''):'<div class="empty">अभी कोई एंट्री नहीं</div>'}</div>`;
+}
+
+/* ---------- बजट ---------- */
+function setBud(i,v){D.budget[D.cats[i]]=num(v);save();render()}
+function renderBudget(){
+  let tb=0,ts=0;
+  const rows=D.cats.map((c,i)=>{
+    const b=num(D.budget[c]),s=catSpent(c);tb+=b;ts+=s;
+    const p=b>0?s/b*100:0;
+    const col=p>100?'var(--r)':p>=80?'var(--o)':'var(--g)';
+    const msg=b<=0?'':p>100?'<span class="neg"> · बजट पार!</span>':p>=80?'<span class="warn"> · 80% पार</span>':'';
+    return `<div class="item" style="cursor:default;display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c)}</b><span>खर्च ${inr(s)}</span></div>
+    <div class="flt" style="margin:6px 0 0;align-items:center"><span class="note" style="margin:0;white-space:nowrap">अनुमान ₹</span><input type="number" inputmode="decimal" value="${b||''}" placeholder="0" onchange="setBud(${i},this.value)"></div>
+    <div class="bar"><i style="width:${Math.min(p,100)}%;background:${col}"></i></div>
+    <small>${b>0?'बचा '+inr(b-s)+' · '+p.toFixed(0)+'% खर्च':'अनुमान डालें'}${msg}</small></div>`;
+  }).join('');
+  return `<div class="grid"><div class="stat"><small>कुल अनुमान</small><b>${inr(tb)}</b></div><div class="stat"><small>कुल खर्च</small><b>${inr(ts)}</b></div></div><div class="card">${rows}</div>`;
+}
+
+/* ---------- होम / सार ---------- */
+function stat(l,v,cls){return `<div class="stat"><small>${l}</small><b class="${cls||''}">${inr(v)}</b></div>`}
+function renderHome(){
+  const c=calc();
+  let h='';
+  const dueSoon=supBal().filter(x=>x.baaki>0.5&&x.due&&x.due<=inDays(3));
+  dueSoon.forEach(x=>{h+=`<div class="alert ${x.due<today()?'bad':''}">⏰ ${esc(x.s)} को ${inr(x.baaki)} देना है - ${x.due<today()?'तारीख निकल चुकी ('+fd(x.due)+')':'तारीख '+fd(x.due)}</div>`});
+  const over=D.cats.filter(k=>num(D.budget[k])>0&&catSpent(k)>num(D.budget[k]));
+  if(over.length)h+=`<div class="alert bad">⚠️ बजट पार: ${over.map(esc).join(', ')}</div>`;
+  const stale=!D.lastBackup||D.lastBackup<inDays(-7);
+  if(stale&&(D.kharcha.length||D.bikri.length))h+=`<div class="alert">💾 बैकअप लिए हुए ${D.lastBackup?'7 दिन से ज़्यादा हो गए':'अभी तक कोई बैकअप नहीं लिया'}। <a href="#" onclick="backup();return false">अभी बैकअप लें</a></div>`;
+  h+=`<div class="btns" style="margin:0 0 12px"><button class="btn pri" onclick="kForm()">+ खर्चा</button><button class="btn" onclick="bForm(null,'sale')">+ बिक्री</button></div>`;
+  h+=`<div class="grid">${stat('कुल खर्चा',c.tot)}${stat('कुल पूंजी',c.poonji)}${stat('कुल बिक्री',c.sales)}${stat('बिक्री से मिला',c.mila)}${stat('ग्राहकों से बाकी',c.custBaaki,c.custBaaki>0.5?'warn':'')}${stat('सप्लायर को बाकी',c.supBaaki,c.supBaaki>0.5?'neg':'')}</div>`;
+  h+=`<div class="stat" style="margin-bottom:12px"><small>मुनाफ़ा / (घाटा) = बिक्री − खर्चा</small><b class="${c.profit>=0?'pos':'neg'}">${inr(c.profit)}</b></div>`;
+  h+=`<div class="card"><div class="ch"><b>दोस्तों का हिसाब</b><select style="width:auto" onchange="D.split=this.value;save();render()"><option value="equal" ${D.split==='equal'?'selected':''}>बराबर हिस्सा</option><option value="poonji" ${D.split==='poonji'?'selected':''}>पूंजी के अनुपात में</option></select></div>
+  <table><tr><th>दोस्त</th><th>खुद दिया</th><th>हिस्सा</th><th>लेना/देना</th></tr>
+  ${D.friends.map((f,i)=>`<tr><td>${esc(f)}</td><td>${inr(c.paid[i])}</td><td>${inr(c.share[i])}</td><td class="${c.net[i]>=0.5?'pos':c.net[i]<=-0.5?'neg':''}">${c.net[i]>=0.5?'लेना '+inr(c.net[i]):c.net[i]<=-0.5?'देना '+inr(-c.net[i]):'—'}</td></tr>`).join('')}</table>
+  ${c.tr.length?'<div style="margin-top:8px">'+c.tr.map(t=>`<div class="note" style="font-size:13px;color:var(--t)">➜ <b>${esc(D.friends[t[0]])}</b> → <b>${esc(D.friends[t[1]])}</b> को ${inr(t[2])}</div>`).join('')+'</div>':''}
+  <div class="note">उधार के खर्चे तब गिने जाते हैं जब सप्लायर को पैसा चुकाया जाए। "किसने दिया" सही भरना ज़रूरी है।</div></div>`;
+  const cats=D.cats.map(k=>({k,v:catSpent(k)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  h+=`<div class="card"><div class="ch"><b>श्रेणी के हिसाब से खर्चा</b></div>${cats.length?cats.map(x=>`<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between"><span>${esc(x.k)}</span><b>${inr(x.v)}</b></div><div class="bar"><i style="width:${c.tot?x.v/c.tot*100:0}%"></i></div></div>`).join(''):'<div class="empty">अभी कोई खर्चा नहीं</div>'}</div>`;
+  return h;
+}
+
+/* ---------- और (सूची, प्रक्रिया, बैकअप) ---------- */
+function renderMore(){
+  return `<div class="card"><b>प्रक्रिया और सूचियाँ</b><div style="height:8px"></div>
+  <button class="btn blk" onclick="go('prakriya')">📋 लाइसेंस / रजिस्ट्रेशन चेकलिस्ट</button>
+  <button class="btn blk" onclick="editList('friends','दोस्तों के नाम')">👥 दोस्तों के नाम</button>
+  <button class="btn blk" onclick="editList('cats','खर्चे की श्रेणियाँ')">🏷 श्रेणियाँ</button>
+  <button class="btn blk" onclick="editList('suppliers','सप्लायरों की सूची')">🏭 सप्लायर</button></div>
+  <div class="card"><b>बैकअप (डेटा सुरक्षित रखें)</b><div class="note">${D.lastBackup?'पिछला बैकअप: '+fd(D.lastBackup):'अभी तक बैकअप नहीं लिया'}</div><div style="height:8px"></div>
+  <button class="btn blk" onclick="shareBackup()">📲 व्हाट्सऐप / ड्राइव पर बैकअप भेजें</button>
+  <button class="btn blk" onclick="backup()">💾 बैकअप फ़ाइल डाउनलोड करें</button>
+  <button class="btn blk" onclick="driveBackup()">☁️ डाउनलोड करें और गूगल ड्राइव खोलें</button>
+  <label class="btn blk" style="display:block">📥 बैकअप से वापस लाएँ<input type="file" accept=".json,application/json" style="display:none" onchange="restore(this)"></label>
+  <div class="btns" style="margin-top:0"><button class="btn" onclick="exportCsv('kharcha')">खर्चा CSV</button><button class="btn" onclick="exportCsv('bikri')">बिक्री CSV</button></div>
+  <div class="btns"><button class="btn" onclick="exportCsv('udhaar')">उधार CSV</button><button class="btn" onclick="exportCsv('poonji')">पूंजी CSV</button></div>
+  <div class="note">CSV फ़ाइल एक्सेल या गूगल शीट में खुल जाती है।</div></div>
+  <div class="card"><div class="note" style="margin:0">ℹ️ आपका सारा डेटा इसी फ़ोन/कंप्यूटर के ब्राउज़र में रहता है, कहीं बाहर नहीं जाता। ब्राउज़र का डेटा साफ़ करने या फ़ोन बदलने पर यह मिट सकता है, इसलिए हर हफ़्ते बैकअप डाउनलोड करें और उसे गूगल ड्राइव या व्हाट्सऐप में सुरक्षित रखें।${memOnly?'<br><b class="neg">इस ब्राउज़र में डेटा सेव नहीं हो रहा। फ़ाइल को Chrome में खोलिए।</b>':''}</div>
+  <div style="height:10px"></div><button class="btn dng" onclick="wipe()">🗑 सारा डेटा मिटाएँ</button></div>`;
+}
+function renderPrakriya(){
+  const st=['बाकी','चल रहा','हो गया'];
+  const done=D.prakriya.filter(x=>x.s==='हो गया').length;
+  return `<button class="btn" onclick="go('more')" style="margin-bottom:10px">← वापस</button>
+  <div class="card"><div class="ch"><b>लाइसेंस / रजिस्ट्रेशन चेकलिस्ट</b><span class="amt">${done}/${D.prakriya.length}</span></div>
+  ${D.prakriya.map((x,i)=>`<div class="item" style="cursor:default;align-items:center"><div style="flex:1"><span class="${x.s==='हो गया'?'pos':''}">${x.s==='हो गया'?'✔ ':''}${esc(x.t)}</span></div>
+  <select style="width:96px;padding:6px" onchange="D.prakriya[${i}].s=this.value;save();render()">${st.map(s=>`<option ${s===x.s?'selected':''}>${s}</option>`).join('')}</select>
+  <button class="x" onclick="D.prakriya.splice(${i},1);save();render()">🗑</button></div>`).join('')}
+  <div class="btns"><button class="btn" onclick="addPr()">+ नया काम जोड़ें</button></div>
+  <div class="note">अपने इलाके के नियम अलग हो सकते हैं - स्थानीय विभाग से पक्का कर लें।</div></div>`;
+}
+function addPr(){const t=prompt('काम का नाम');if(t&&t.trim()){D.prakriya.push({t:t.trim(),s:'बाकी'});save();render()}}
+
+function rename(key,a,b){
+  if(key==='friends'){
+    D.kharcha.forEach(x=>{if(x.kisne===a)x.kisne=b});
+    D.poonji.forEach(x=>{if(x.dost===a)x.dost=b});
+    D.udhaar.forEach(x=>{if(x.who===a)x.who=b});
+  }
+  if(key==='cats'){
+    D.kharcha.forEach(x=>{if(x.shreni===a)x.shreni=b});
+    if(a in D.budget){D.budget[b]=D.budget[a];delete D.budget[a]}
+  }
+  if(key==='suppliers'){
+    D.kharcha.forEach(x=>{if(x.supplier===a)x.supplier=b});
+    D.udhaar.forEach(x=>{if(x.supplier===a)x.supplier=b});
+  }
+}
+function editList(key,title){
+  const items=(key==='suppliers'?sups():D[key]).map(v=>({o:v,v}));
+  const m=$('#modal');
+  const draw=()=>{
+    m.innerHTML=`<div class="sheet"><div class="sh-h"><b>${esc(title)}</b><button class="x" onclick="closeForm()">✕</button></div>
+    <div>${items.map((it,i)=>`<div class="row"><input class="li" data-i="${i}" value="${esc(it.v)}"><button class="x" data-del="${i}">🗑</button></div>`).join('')}</div>
+    <div class="note">नाम बदलने पर पुरानी एंट्रियों में भी नया नाम आ जाएगा।</div>
+    <div class="btns"><button class="btn" id="ladd">+ जोड़ें</button><button class="btn pri" id="lsave">सेव करें</button></div></div>`;
+    m.classList.add('on');
+    m.querySelectorAll('.li').forEach(inp=>inp.oninput=()=>{items[+inp.dataset.i].v=inp.value});
+    m.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{items.splice(+b.dataset.del,1);draw()});
+    $('#ladd').onclick=()=>{items.push({o:null,v:''});draw();const l=m.querySelectorAll('.li');l[l.length-1].focus()};
+    $('#lsave').onclick=()=>{
+      const fin=[];
+      items.forEach(it=>{
+        const nv=it.v.trim();
+        if(!nv||fin.includes(nv))return;
+        if(it.o!==null&&nv!==it.o)rename(key,it.o,nv);
+        fin.push(nv);
+      });
+      if(key==='friends'&&!fin.length){toast('कम से कम एक नाम रखें');return}
+      D[key]=fin;save();closeForm();render();toast('सेव हो गया');
+    };
+  };
+  draw();
+}
+
+/* ---------- बैकअप ---------- */
+function dl(name,text,mime){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+function backup(){D.lastBackup=today();save();dl('Balaji_Hisab_Backup_'+today()+'.json',JSON.stringify(D,null,1),'application/json');render();toast('बैकअप डाउनलोड हो गया')}
+async function shareBackup(){
+  const name='Balaji_Hisab_Backup_'+today()+'.json';
+  const data=JSON.stringify(D,null,1);
+  try{
+    const file=new File([data],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({title:'श्री बालाजी एंटरप्राइजेज बैकअप',text:'बैकअप फ़ाइल ('+fd(today())+')',files:[file]});
+      D.lastBackup=today();save();render();toast('बैकअप शेयर हो गया');
+      return;
+    }
+  }catch(e){
+    if(e&&e.name==='AbortError')return;
+  }
+  backup();
+}
+function driveBackup(){
+  backup();
+  window.open('https://drive.google.com/drive/my-drive','_blank','noopener');
+  toast('बैकअप डाउनलोड हो गया — अब ड्राइव में अपलोड करें');
+}
+function restore(inp){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const x=JSON.parse(r.result);if(!Array.isArray(x.kharcha))throw 0;
+      if(!confirm('मौजूदा डेटा की जगह बैकअप का डेटा आ जाएगा। आगे बढ़ें?'))return;
+      D=Object.assign(JSON.parse(JSON.stringify(DEF)),x);save();render();toast('बैकअप वापस आ गया');
+    }catch(e){toast('यह सही बैकअप फ़ाइल नहीं है')}
+  };
+  r.readAsText(f);inp.value='';
+}
+function csvText(rows){
+  return '﻿'+rows.map(r=>r.map(c=>{c=String(c==null?'':c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\r\n');
+}
+function exportCsv(w){
+  const cfg={
+    kharcha:[['तारीख','श्रेणी','विवरण','सप्लायर','मात्रा','दर','कुल रकम','जीएसटी','किसने दिया','भुगतान का तरीका','बिल नंबर','टिप्पणी'],x=>[x.date,x.shreni,x.vivaran,x.supplier,x.matra,x.dar,x.kul,x.gst,x.kisne,x.pay,x.bill,x.note]],
+    bikri:[['तारीख','प्रकार','ग्राहक','पोल','दर','कुल रकम','मिला','टिप्पणी'],x=>[x.date,x.kind==='sale'?'बिक्री':'पैसा मिला',x.grahak,x.pole,x.dar,x.total,x.mila,x.note]],
+    udhaar:[['तारीख','प्रकार','सप्लायर','रकम','किसने चुकाया','देने की तारीख','टिप्पणी'],x=>[x.date,x.kind==='liya'?'उधार लिया':'चुकाया',x.supplier,x.amt,x.who,x.due,x.note]],
+    poonji:[['तारीख','दोस्त','रकम','टिप्पणी'],x=>[x.date,x.dost,x.amt,x.note]]
+  }[w];
+  dl('Balaji_'+w+'_'+today()+'.csv',csvText([cfg[0],...byDate(D[w]).map(cfg[1])]),'text/csv;charset=utf-8');
+}
+function wipe(){
+  if(!confirm('सारा डेटा हमेशा के लिए मिट जाएगा। पक्का?'))return;
+  if(!confirm('आख़िरी बार पूछ रहे हैं - क्या बैकअप ले लिया है और मिटाना है?'))return;
+  D=JSON.parse(JSON.stringify(DEF));save();go('home');toast('डेटा मिटा दिया गया');
+}
+
+/* ---------- नेविगेशन ---------- */
+const NAV=[['home','🏠','होम'],['kharcha','🧾','खर्चा'],['bikri','💰','बिक्री'],['udhaar','🤝','उधार'],['stock','📦','स्टॉक'],['poonji','🏦','पूंजी'],['budget','📊','बजट'],['more','⚙️','और']];
+const VIEWS={home:renderHome,kharcha:renderKharcha,bikri:renderBikri,udhaar:renderUdhaar,stock:renderStock,poonji:renderPoonji,budget:renderBudget,more:renderMore,prakriya:renderPrakriya};
+function render(){
+  $('#main').innerHTML=VIEWS[view]();
+  const nv=view==='prakriya'?'more':view;
+  $('#nav').innerHTML=NAV.map(n=>`<button class="${n[0]===nv?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('');
+  if(view==='kharcha')kList();
+  $('#sub').textContent=memOnly?'⚠️ डेटा सेव नहीं हो रहा - Chrome में खोलें':'आपका डेटा इसी डिवाइस में सुरक्षित है';
+}
+function go(v){view=v;render();window.scrollTo(0,0)}
+
+load();
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+render();
+</script>
+</body>
+</html>
